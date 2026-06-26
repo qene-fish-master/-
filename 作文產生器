@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>作文產生器</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700&family=Noto+Sans+TC:wght@400;500&display=swap');
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{--ink:#1a1a2e;--paper:#faf8f4;--accent:#c0392b;--accent-light:#f5e6e6;--muted:#7a7a8c;--border:#ddd8cc;--card:#ffffff}
+  body{font-family:'Noto Sans TC',sans-serif;background:var(--paper);color:var(--ink);min-height:100vh;padding:2rem 1rem}
+  .container{max-width:760px;margin:0 auto}
+  header{text-align:center;margin-bottom:2.5rem;padding-bottom:1.5rem;border-bottom:2px solid var(--ink)}
+  .eyebrow{font-size:.75rem;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);font-weight:500;margin-bottom:.5rem}
+  h1{font-family:'Noto Serif TC',serif;font-size:clamp(1.8rem,5vw,2.8rem);font-weight:700;line-height:1.2}
+  .subtitle{margin-top:.5rem;color:var(--muted);font-size:.95rem}
+  .badge{display:inline-block;background:#e8f5e9;color:#2e7d32;font-size:.72rem;padding:.2rem .6rem;border-radius:2px;margin-top:.5rem;font-weight:500}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:1.8rem;margin-bottom:1.5rem}
+  .section-label{font-size:.72rem;letter-spacing:.15em;text-transform:uppercase;font-weight:500;color:var(--muted);margin-bottom:1rem;display:block}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+  .form-group{display:flex;flex-direction:column;gap:.4rem}
+  .form-group.full{grid-column:1/-1}
+  label{font-size:.85rem;font-weight:500}
+  input,select,textarea{font-family:'Noto Sans TC',sans-serif;font-size:.92rem;color:var(--ink);background:var(--paper);border:1px solid var(--border);border-radius:3px;padding:.55rem .75rem;outline:none;width:100%;transition:border-color .2s}
+  input:focus,select:focus,textarea:focus{border-color:var(--ink)}
+  textarea{resize:vertical;min-height:70px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;font-family:'Noto Sans TC',sans-serif;font-size:.95rem;font-weight:500;padding:.7rem 1.6rem;border:none;border-radius:3px;cursor:pointer;transition:all .2s}
+  .btn-primary{background:var(--ink);color:#fff;width:100%;margin-top:.5rem;font-size:1rem;padding:.85rem}
+  .btn-primary:hover{background:#2d2d4a}
+  .btn-secondary{background:transparent;color:var(--ink);border:1px solid var(--border);font-size:.85rem;padding:.5rem 1rem}
+  .btn-secondary:hover{background:var(--paper)}
+  .btn-copy{background:var(--accent);color:#fff;font-size:.85rem;padding:.5rem 1.2rem}
+  .btn-copy:hover{background:#a93226}
+  .btn-copy.copied{background:#27ae60}
+  #output-section{display:none}
+  .output-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.5rem}
+  .output-title{font-family:'Noto Serif TC',serif;font-size:1.3rem;font-weight:700;text-align:center;margin-bottom:1.2rem}
+  .output-actions{display:flex;gap:.5rem}
+  #essay-output{font-family:'Noto Serif TC',serif;font-size:1rem;line-height:2;white-space:pre-wrap}
+  .word-count{margin-top:1rem;font-size:.8rem;color:var(--muted);text-align:right;border-top:1px solid var(--border);padding-top:.6rem}
+  .error-msg{background:var(--accent-light);border-left:3px solid var(--accent);padding:.8rem 1rem;border-radius:2px;font-size:.9rem;color:var(--accent);margin-top:.5rem}
+  @media(max-width:520px){.form-grid{grid-template-columns:1fr}.form-group.full{grid-column:auto}}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <p class="eyebrow">本地模板引擎</p>
+    <h1>作文產生器</h1>
+    <p class="subtitle">輸入題目，自動套用模板生成完整作文</p>
+  </header>
+
+  <div class="card">
+    <span class="section-label">作文設定</span>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label for="topic">作文題目 *</label>
+        <input type="text" id="topic" placeholder="例：67就是67的意思" />
+      </div>
+      <div class="form-group">
+        <label for="type">文章類型</label>
+        <select id="type">
+          <option value="議論文">議論文</option>
+          <option value="記敘文">記敘文</option>
+          <option value="說明文">說明文</option>
+          <option value="抒情文">抒情文</option>
+          <option value="散文">散文</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="grade">適合年級</label>
+        <select id="grade">
+          <option value="國小">國小</option>
+          <option value="國中" selected>國中</option>
+          <option value="高中">高中</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label for="main_point">核心論點 / 想法（選填）</label>
+        <input type="text" id="main_point" placeholder="例：堅持不懈才能成功" />
+      </div>
+      <div class="form-group full">
+        <label for="example1">例子一（選填）</label>
+        <input type="text" id="example1" placeholder="例：牛逼特拉斯" />
+      </div>
+      <div class="form-group full">
+        <label for="example2">例子二（選填）</label>
+        <input type="text" id="example2" placeholder="例：運動員每天刻苦訓練" />
+      </div>
+      <div class="form-group full">
+        <label for="personal">個人經驗（選填）</label>
+        <textarea id="personal" placeholder="例：我曾經在學習比比拉布時遇到困難，但透過努力終於克服…"></textarea>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="generateEssay()">✍️ 產生作文</button>
+    <div id="error-container"></div>
+  </div>
+
+  <div class="card" id="output-section">
+    <div class="output-header">
+      <span style="font-size:.72rem;letter-spacing:.15em;text-transform:uppercase;font-weight:500;color:var(--muted)">產生結果</span>
+      <div class="output-actions">
+        <button class="btn btn-secondary" onclick="generateEssay()">重新產生</button>
+        <button class="btn btn-copy" id="copy-btn" onclick="copyEssay()">複製全文</button>
+      </div>
+    </div>
+    <div class="output-title" id="output-title"></div>
+    <div id="essay-output"></div>
+    <div class="word-count" id="word-count"></div>
+  </div>
+</div>
+
+<script>
+// ── 模板庫 ──────────────────────────────────────────────
+const TEMPLATES = {
+  議論文: {
+    國小: (d) => `在我們的生活中，${d.topic}是一個值得深思的問題。
+
+${d.main_point || `許多人認為，${d.topic}對我們非常重要`}。我也這樣認為，因為它能讓我們變得更好。
+
+${d.ex1 ? `就像${d.ex1}，這個例子告訴我們，只要認真面對，就能達到目標。` : `就像我們在學校學習一樣，只要認真努力，就能有好的成績。`}
+
+${d.ex2 ? `另外，${d.ex2}，也讓我們看到了堅持的力量。` : `在日常生活中，我們也常常看到類似的例子，讓人深受感動。`}
+
+${d.personal ? `我自己也有過這樣的經歷：${d.personal}。這讓我更加明白了這個道理。` : `在我自己的生活中，也曾經因為努力而得到好的結果，這讓我很高興。`}
+
+所以，我認為${d.topic}對我們每個人都很重要。讓我們一起努力，把這個道理記在心裡，用行動來證明它的價值！`,
+
+    國中: (d) => `古今中外，${d.topic}一直是人們不斷探討的命題。面對這個議題，我們有必要深入思考，釐清其中的道理。
+
+${d.main_point || `所謂「${d.topic}」，核心在於人的意志與行動的統一`}。唯有真正理解這一點，才能在生活中有所作為。
+
+${d.ex1 ? `首先，${d.ex1}。這個事例清楚地說明了：當我們以正確的態度面對挑戰，困難便不再是阻礙，而是成長的契機。` : `首先，歷史上許多成功人士的故事告訴我們，任何偉大的成就背後，都有著無數次的嘗試與堅持。`}
+
+${d.ex2 ? `再者，${d.ex2}。由此可見，${d.topic}並非遙不可及，而是需要我們付出實際的行動。` : `再者，我們觀察身邊的人，不難發現那些有所成就者，無一不是腳踏實地、持之以恆的人。`}
+
+${d.personal ? `就我個人的經驗而言，${d.personal}。這段歷程讓我深刻體會到，唯有親身實踐，才能真正理解其中的意義。` : `回顧自己的成長歷程，每一次的挫折與突破，都讓我對人生有了更深刻的認識。`}
+
+綜上所述，${d.topic}不僅是一種觀念，更是一種生活態度。我相信，只要我們用心體會、付諸實踐，必能在人生的道路上走得更加踏實、更加充實。`,
+
+    高中: (d) => `審視當代社會的種種現象，${d.topic}的議題日益受到各界重視。這不僅僅是個人層面的問題，更關乎整體社會的走向與未來的發展。
+
+${d.main_point ? `正如有論者指出：「${d.main_point}。」這句話精煉地道出了問題的本質，值得我們深入探討。` : `從哲學的角度而言，${d.topic}涉及人的本質追求與社會價值的深層矛盾，需要我們以辯證的眼光加以審視。`}
+
+${d.ex1 ? `就具體事例而言，${d.ex1}。此一事例清晰呈現了${d.topic}在現實層面的複雜性：它既是個人奮鬥的體現，也折射出時代環境對人的塑造與影響。` : `縱觀歷史，無數先哲以自身的行動詮釋了這一命題的深刻內涵，他們的事蹟至今仍對後世具有重要的啟示意義。`}
+
+${d.ex2 ? `從另一個維度看，${d.ex2}。這進一步印證了：${d.topic}並非靜態的概念，而是在動態的社會實踐中不斷被賦予新的意義。` : `與此同時，當我們將目光投向現代社會，亦不難發現類似的案例在不同的文化語境中被反覆呈現，這說明此一議題具有跨越時空的普遍性。`}
+
+${d.personal ? `以個人的視角反思，${d.personal}。這段經歷促使我重新審視自身與環境的關係，也讓我對${d.topic}有了更為立體的理解。` : `而就個人成長而言，每一次對這一命題的深度思考，都是一次對自我認知的淬鍊與升華。`}
+
+綜而言之，${d.topic}是一個需要我們以開放心態持續探索的議題。它提醒我們：真正的成熟，在於能夠在複雜的現實中堅守價值，在於能夠在時代的浪潮中找到自己的定錨。`,
+  },
+
+  記敘文: {
+    國小: (d) => `我永遠記得那一天，那是一個和${d.topic}有關的故事。
+
+那天早上，陽光從窗戶照了進來，我心裡有一點緊張，也有一點期待。${d.personal ? d.personal : `因為今天是一個特別的日子，我要去面對一件很重要的事情。`}
+
+${d.ex1 ? `就像我曾經聽過的故事：${d.ex1}。這個故事一直在我心裡，給了我勇氣。` : `我想起老師曾經說過，只要勇敢去嘗試，就不會後悔。`}
+
+當我真正去做的時候，我發現事情沒有我想像的那麼難。${d.ex2 ? `${d.ex2}，讓我明白了一個道理。` : `一步一步來，慢慢地，我就做到了。`}
+
+這件事讓我學到了很多。原來，${d.main_point || `只要不放棄，什麼事情都可以做到`}。
+
+從那以後，每當我遇到困難，我就會想起這件事，然後告訴自己：加油，你可以的！`,
+
+    國中: (d) => `記憶中，有些片刻會在心底悄然留下印記，久久難以消散。${d.topic}，便是這樣一個改變了我的故事。
+
+那是一個平凡的午後，陽光斜斜地灑在地上，空氣中帶著幾分寧靜。${d.personal ? d.personal : `我站在那個熟悉又陌生的路口，心跳得比平時快了一些，不知是期待，還是緊張。`}
+
+${d.ex1 ? `我腦海中忽然浮現出一個畫面：${d.ex1}。那個畫面像一道光，照亮了我此刻的迷茫。` : `我想起了許多人曾告訴我的話，那些話此刻像是從遙遠的地方傳來，輕輕在耳畔迴響。`}
+
+事情的轉折出乎我的意料。${d.ex2 ? `${d.ex2}，這讓我看見了另一種可能。` : `就在我以為一切都不會改變的時候，有些東西悄悄地鬆動了。`}
+
+事後，當我回過頭來細細回想，才發現那個看似普通的經歷，已在我心裡種下了一顆種子。${d.main_point ? `「${d.main_point}」——這句話，我終於真正懂了它的分量。` : `人生中很多重要的體悟，往往就藏在這些看似平凡的時刻裡。`}
+
+如今，每當夜深人靜，我仍會想起那一天。它提醒我，生命的轉彎處，往往有意想不到的風景。`,
+
+    高中: (d) => `有些經歷，不因時間流逝而褪色，反而在歲月的沉澱中愈發清晰。${d.topic}，便是我生命中那道難以磨滅的刻痕。
+
+彼時，我尚未意識到那個平凡時刻所蘊含的重量。${d.personal ? d.personal : `我只是如常地走在那條走了無數次的路上，心中卻莫名地泛起一種難以名狀的情緒——說不清是惆悵，還是某種隱約的期待。`}
+
+${d.ex1 ? `我思及${d.ex1}。那個曾經讀過或聽聞的故事，此刻以一種截然不同的方式觸動了我，彷彿它從未只是別人的故事。` : `許多曾經以為僅是他人敘述的故事，在這一刻忽然有了不同的重量，原來，它們早已靜靜等候在我生命的某個轉角。`}
+
+${d.ex2 ? `就在此時，${d.ex2}。這一幕，像一塊投入水面的石子，在我平靜的內心激起了一圈又一圈的漣漪。` : `接下來發生的事，如今回想起來，仍有一種夢幻與真實相互交疊的奇異感受。`}
+
+${d.main_point ? `「${d.main_point}。」這句話的重量，我直到那一刻才真正承受到。` : `那一刻，我忽然明白，成長從來不是某個宏大敘事的開場，而是在這些靜默而真實的瞬間裡，不動聲色地發生。`}
+
+往事如煙，而某些感受卻如琥珀，將那個當下的光線與溫度永遠封存。它告訴我，人的一生中，真正改變我們的，往往不是那些聲勢浩大的時刻，而是那些在不知不覺中，讓我們悄然成為另一個自己的平凡瞬間。`,
+  },
+
+  說明文: {
+    國小: (d) => `你知道什麼是${d.topic}嗎？讓我來告訴你！
+
+${d.main_point ? `${d.main_point}。` : `${d.topic}是我們生活中很常見的一件事，但很多人其實並不完全了解它。`}了解這個，可以讓我們更聰明地生活。
+
+首先，${d.ex1 ? `我們來看看這個例子：${d.ex1}。從這裡可以知道，${d.topic}有它特別的地方。` : `${d.topic}有幾個很重要的特點。第一，它跟我們的日常生活有很大的關係。`}
+
+再來，${d.ex2 ? `${d.ex2}。這讓我們看到了${d.topic}的另一面。` : `我們也可以從不同的角度來觀察它，會發現很多有趣的事情。`}
+
+${d.personal ? `我自己也曾經${d.personal}，讓我對這件事有更深的了解。` : `如果你有機會，可以自己去觀察看看，一定會有新的發現！`}
+
+所以，${d.topic}真的是很值得我們認識的一件事。希望你也能對它有更多的了解，這樣就可以把它運用在我們的生活裡！`,
+
+    國中: (d) => `在我們的日常生活或學習環境中，${d.topic}是一個時常被提及、卻未必被深入理解的概念。本文將從幾個面向加以說明，幫助讀者建立更清晰的認識。
+
+${d.main_point ? `首先，從定義的角度來看，${d.main_point}。這是理解整個概念的基礎，也是後續討論的出發點。` : `首先，我們必須釐清${d.topic}的基本意涵。簡而言之，它涉及多個層面的交互作用，需要我們從不同角度加以觀察與分析。`}
+
+${d.ex1 ? `以具體情況為例：${d.ex1}。透過這個例子，我們可以清楚看到相關原理在實際情境中的呈現方式，也更能理解它的運作邏輯。` : `若以實際情境為例，我們不難發現，${d.topic}在不同的脈絡下可能呈現出截然不同的面貌，但其核心原則始終一致。`}
+
+${d.ex2 ? `此外，${d.ex2}。這進一步說明，理解${d.topic}需要兼顧理論與實務兩個層面，缺一不可。` : `此外，從比較的角度來看，對照不同情境下的案例，有助於我們更全面地掌握${d.topic}的本質。`}
+
+${d.personal ? `從個人的觀察與體驗出發，${d.personal}。這段親身經歷讓我確信，唯有將知識與實際連結，理解才能真正深化。` : `若能在學習過程中，主動尋找相關的實際案例加以對照，將有助於知識的內化與應用。`}
+
+綜合以上說明，${d.topic}的核心在於掌握基本原則，並能靈活應用於各種情境。期望本文的介紹，能為讀者在這一領域的探索提供一個清晰的起點。`,
+
+    高中: (d) => `在資訊高度流通的現代社會，對${d.topic}的正確認識，已成為個人知識素養的重要組成部分。本文將系統性地探討其定義、成因、影響及因應之道，以期提供讀者一個全面而嚴謹的認知框架。
+
+${d.main_point ? `就概念界定而言，${d.main_point}。這一定義不僅揭示了問題的核心，也為後續的分析奠定了基礎。` : `就概念界定而言，${d.topic}涵蓋多個層面的交互關係，其複雜性決定了我們在探討時必須採取多元視角，避免流於片面。`}
+
+${d.ex1 ? `從實證角度切入，${d.ex1}。這一案例不僅具有代表性，更清晰呈現了相關現象在現實脈絡中的運作方式，有助於讀者建立具體而非抽象的理解。` : `從實證的角度切入，學術界與實務界均累積了豐富的研究成果，這些成果相互印證，共同勾勒出一幅較為完整的圖像。`}
+
+${d.ex2 ? `進一步而言，${d.ex2}。這說明，對於${d.topic}的理解，不應停留於表層現象，而須深入探究其背後的結構性因素。` : `進一步分析，若從比較研究的視野來觀察，不同文化或情境下對此議題的處理方式，既有共通之處，亦存在顯著差異，這正是問題複雜性所在。`}
+
+${d.personal ? `結合個人的觀察，${d.personal}。這段經驗提示我們，理論的習得固然重要，但唯有透過實際的觀察與反思，知識才能真正轉化為理解。` : `值得注意的是，對此一議題的認識往往受到個人背景與視角的影響，因此保持開放與批判的態度，是深化理解的必要條件。`}
+
+綜上所述，${d.topic}是一個需要我們持續關注與深入研究的課題。唯有兼具理論基礎與實踐反思，方能在面對相關挑戰時做出明智而有據的判斷。`,
+  },
+
+  抒情文: {
+    國小: (d) => `每次想到${d.topic}，我的心裡就會有一種特別的感覺，說不清楚是什麼，但就是很溫暖。
+
+${d.personal ? d.personal : `有一次，我遇到了一件跟${d.topic}有關的事，讓我覺得這個世界真的很美好。`}
+
+${d.ex1 ? `我想到了${d.ex1}，心裡好像有一朵小花慢慢開放了。` : `那種感覺，就像春天裡的風，輕輕地吹過，讓人覺得很舒服。`}
+
+${d.ex2 ? `還有，${d.ex2}。這讓我更加喜歡這個感覺了。` : `有時候，一個小小的事情，就能讓我們感受到生活的美好。`}
+
+${d.main_point ? `我覺得，${d.main_point}。這是我最想說的話。` : `我覺得，生活裡有很多美好的事情，只要我們用心去感受，就能看見它們。`}
+
+謝謝${d.topic}，讓我的心裡有這麼美麗的感受。我會永遠記住這個感覺的。`,
+
+    國中: (d) => `有些情感，不需要理由，只是靜靜地存在，像一首沒有歌詞的歌，卻始終在心底輕輕流淌。${d.topic}，對我而言，便是這樣的存在。
+
+${d.personal ? d.personal : `我說不清楚是從什麼時候開始的，只知道每當與它相遇，心裡某個角落就會悄悄地亮起來。`}
+
+${d.ex1 ? `就像${d.ex1}——那一刻，所有的文字都顯得多餘，有些感受，只能用沉默來承載。` : `那些與它相關的記憶，像是一枚枚琥珀，將某個特定的光線與溫度永遠封存，不受歲月侵蝕。`}
+
+${d.ex2 ? `${d.ex2}。我想，正是這樣的瞬間，讓人真切地感受到活著的滋味。` : `在那些平凡而珍貴的時刻，我才意識到，真正讓生命發光的，往往不是什麼驚天動地的大事，而是這些細小卻真實的感動。`}
+
+${d.main_point ? `「${d.main_point}。」這句話，此刻在我心中有了全新的重量。` : `也許，人生的意義就藏在這些微小的感動裡；也許，我們一直在尋找的，其實從未走遠。`}
+
+${d.topic}，謝謝你讓我看見了那個柔軟的自己。那個願意被感動、願意相信美好的自己，才是我最想守護的模樣。`,
+
+    高中: (d) => `有一種情感，無需言說便能讓人心領神會；有一種美好，不必刻意尋覓，卻總在某個不經意的瞬間，悄然降臨。${d.topic}，對我而言，正是這樣一種難以言盡卻真實存在的生命體驗。
+
+${d.personal ? d.personal : `我難以確定那種感受究竟從何而來。它不似洪流般奔騰，卻也並非平靜如鏡的死水，而更像是冬日午後穿過雲層的一縷陽光——溫柔，卻有著足以穿透心底的力量。`}
+
+${d.ex1 ? `憶及${d.ex1}，那個畫面至今仍以一種近乎觸手可及的清晰，浮現在記憶的深處。語言在那一刻顯得如此蒼白，而沉默，反而承載了比千言萬語更深沉的重量。` : `記憶中，那些與之相關的片刻，並非總是宏大的場景，更多時候，它藏匿在一個眼神、一聲問候、一個轉身的剎那之間，輕盈而深刻。`}
+
+${d.ex2 ? `而${d.ex2}，更讓我深刻意識到，真正讓生命煥發光彩的，往往不是什麼絢爛的高光時刻，而是這些看似微不足道、卻能在心底留下永久印記的細節。` : `正是這些細若游絲、卻真實存在的感動，讓我一次又一次地相信，生命中確實存在某種超越理性解釋的美好。`}
+
+${d.main_point ? `「${d.main_point}。」如今再讀這句話，心中湧起的，是一種與往昔截然不同的共鳴——那是只有走過某段路之後，才能真正讀懂的句子。` : `也許，我們終其一生都在尋找某種確定性，卻不知那份安然早已根植於我們願意被感動、願意相信的那顆心之中。`}
+
+${d.topic}，它教會我以更柔軟的眼光看待這個世界，讓我在紛擾中仍能觸摸到內心深處那片未曾荒蕪的淨土。而這，或許正是生命饋贈給我最珍貴的禮物。`,
+  },
+
+  散文: {
+    國小: (d) => `${d.topic}，這三個字在我腦海裡轉啊轉的，讓我想了很多事情。
+
+有時候，我會在放學回家的路上想到它。路旁的花、樹上的小鳥、還有風吹過臉的感覺，都讓我覺得這個世界很有趣。
+
+${d.personal ? d.personal : `有一天，我突然覺得，${d.topic}其實就在我們身邊，只是我們常常沒有注意到。`}
+
+${d.ex1 ? `就像${d.ex1}，這讓我想到了很多。` : `就像那些讓我感到快樂的小事情——一個微笑、一句鼓勵的話，都可以讓我的心變得很溫暖。`}
+
+${d.ex2 ? `還有，${d.ex2}。每次想到這裡，我都覺得生活真的很美好。` : `也許，生活就是這樣，由許多小小的事情拼湊而成，每一件都有它的意思。`}
+
+${d.main_point ? d.main_point + '。' : `只要我們睜大眼睛，用心去看、去感受，就能發現生活中藏著的小驚喜。`}
+
+我喜歡這樣的感覺，就像是在一片大海裡，找到了一顆閃閃發光的貝殼。`,
+
+    國中: (d) => `${d.topic}。
+
+這個詞，有時候會在某個不經意的瞬間，忽然從記憶的某個角落飄出來，像一片葉子，悄悄落在心上。
+
+${d.personal ? d.personal : `我一直覺得，生活裡有些東西是說不清楚的。不是因為它不存在，而是因為它太真實，反而找不到一個合適的容器來盛放。`}
+
+${d.ex1 ? `我想起了${d.ex1}。那個畫面不算宏大，卻在心裡停留了很久，久到我開始覺得，有些事情的重量，和它看起來的大小並不成比例。` : `走過一些路，才發現那些曾經以為微不足道的片刻，往往藏著最多的東西。一杯茶的熱度，一首老歌的旋律，足以喚起整個被我們以為已經遺忘的季節。`}
+
+${d.ex2 ? `後來，${d.ex2}。這讓我重新想了許多，關於自己，關於這個世界。` : `有時候，人和事之間的牽連，並不依賴頻繁的相遇，一個共同走過的黃昏，就已經足夠。`}
+
+${d.main_point ? `也許，${d.main_point}——這不是結論，只是我在某個下午，想通了一點點的東西。` : `也許，我說的這些都不算什麼大道理。散文本來就是這樣的東西：不需要宏大的命題，只需要一個人，坐下來，誠實地把心裡的東西說出來。`}
+
+窗外的光，在不知不覺間換了角度。${d.topic}，還在那裡，靜靜的。`,
+
+    高中: (d) => `${d.topic}。
+
+有些詞，我們以為自己懂得，直到某一天，在某個意料之外的處境裡，才發現自己其實只是和它相識，從未真正相知。
+
+${d.personal ? d.personal : `我不擅長給感受下定義。它們往往在被命名的瞬間，便已悄悄走樣——就像試圖用手掌攬住一片水光，你感覺到了，卻無從留住。`}
+
+${d.ex1 ? `${d.ex1}。我不知道為什麼，這件事在記憶裡的位置格外穩固，即使時間流逝，它依舊清晰得像是昨日。也許某些瞬間原本就是為了被記住而存在的，和我們願不願意記住無關。` : `記憶有它自己的選擇標準，那些我們以為重要的，它未必珍藏；那些以為已經消散的，卻在某個轉身的瞬間，以驚人的完整姿態重新現身。`}
+
+${d.ex2 ? `而${d.ex2}。這讓我意識到，所謂理解一件事，很多時候並非頓悟，而是一個緩慢的、迂迴的、甚至有些狼狽的過程。` : `生命的弔詭在於，它從不按照我們預設的劇本演出，卻又在脫軌之後，以一種令人目眩的方式，自有其邏輯。`}
+
+${d.main_point ? `「${d.main_point}。」——我曾以為這只是一句話，現在才明白，它是一條需要用時間去丈量的路。` : `也許散文的本質，就是拒絕一個整齊的結尾。生活如此，人心如此，${d.topic}，也是如此。`}
+
+光從窗縫裡斜入，照在桌上。時間在這樣的下午，有一種奇異的質地，輕而不薄，靜而不空。${d.topic}，它還在那裡，和我一起，等待著下一個不期而至的領悟。`,
+  },
+};
+
+// ── 主程式 ──────────────────────────────────────────────
+function generateEssay() {
+  const topic = document.getElementById('topic').value.trim();
+  if (!topic) { showError('請輸入作文題目！'); return; }
+  clearError();
+
+  const type   = document.getElementById('type').value;
+  const grade  = document.getElementById('grade').value;
+  const main_point = document.getElementById('main_point').value.trim();
+  const ex1    = document.getElementById('example1').value.trim();
+  const ex2    = document.getElementById('example2').value.trim();
+  const personal = document.getElementById('personal').value.trim();
+
+  const tmpl = TEMPLATES[type]?.[grade];
+  if (!tmpl) { showError('此類型暫不支援該年級，請換個組合試試。'); return; }
+
+  const essay = tmpl({ topic, main_point, ex1, ex2, personal });
+
+  document.getElementById('output-section').style.display = 'block';
+  document.getElementById('output-title').textContent = topic;
+  document.getElementById('essay-output').textContent = essay;
+
+  const chars = essay.replace(/\s/g,'').length;
+  document.getElementById('word-count').textContent = `共約 ${chars} 字`;
+
+  document.getElementById('output-section').scrollIntoView({ behavior: 'smooth' });
+}
+
+function copyEssay() {
+  const title = document.getElementById('output-title').textContent;
+  const body  = document.getElementById('essay-output').textContent;
+  navigator.clipboard.writeText(title + '\n\n' + body).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = '✅ 已複製！';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '複製全文'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+function showError(msg) {
+  document.getElementById('error-container').innerHTML = `<div class="error-msg">${msg}</div>`;
+}
+function clearError() {
+  document.getElementById('error-container').innerHTML = '';
+}
+
+document.getElementById('topic').addEventListener('keydown', e => {
+  if (e.key === 'Enter') generateEssay();
+});
+</script>
+</body>
+</html>
